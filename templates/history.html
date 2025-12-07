@@ -1,0 +1,109 @@
+{% extends 'base.html' %}
+
+{% block title %}Booking History - Train Ticket Booking System{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    <div class="row">
+        <div class="col-lg-12">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h4><i class="bi bi-clock-history"></i> My Bookings</h4>
+                </div>
+                <div class="card-body">
+                    <div id="loading" class="text-center my-5">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                    </div>
+                    <div id="bookingsList"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+window.addEventListener('DOMContentLoaded', async function() {
+    if (!localStorage.getItem('access_token')) {
+        alert('Please login to view booking history');
+        window.location.href = '/login';
+        return;
+    }
+    
+    try {
+        const response = await getBookingHistory();
+        document.getElementById('loading').style.display = 'none';
+        displayBookings(response.bookings);
+    } catch (error) {
+        document.getElementById('loading').style.display = 'none';
+        document.getElementById('bookingsList').innerHTML = `
+            <div class="alert alert-danger">
+                ${error.message || 'Failed to load booking history. Please try again.'}
+            </div>
+        `;
+    }
+});
+
+function displayBookings(bookings) {
+    const bookingsListDiv = document.getElementById('bookingsList');
+    
+    if (!bookings || bookings.length === 0) {
+        bookingsListDiv.innerHTML = '<div class="alert alert-info">No bookings found.</div>';
+        return;
+    }
+    
+    let html = '';
+    bookings.forEach(booking => {
+        const route = booking.route_info;
+        const statusClass = booking.status === 'Confirmed' ? 'success' : 
+                           booking.status === 'Cancelled' ? 'danger' : 'warning';
+        
+        html += `
+            <div class="card mb-3">
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-8">
+                            <h5>PNR: ${booking.pnr_number}</h5>
+                            <p class="text-muted">Booking Date: ${new Date(booking.booking_date).toLocaleString()}</p>
+                            <hr>
+                            <p><strong>Train:</strong> ${route.train_name} (${route.train_number})</p>
+                            <p><strong>From:</strong> ${route.source} | <strong>To:</strong> ${route.destination}</p>
+                            <p><strong>Journey Date:</strong> ${booking.journey_date}</p>
+                            <p><strong>Passenger:</strong> ${booking.passenger_name} (${booking.passenger_age} years, ${booking.passenger_gender})</p>
+                            <p><strong>Class:</strong> ${booking.seat_info} | <strong>Seats:</strong> ${booking.number_of_seats}</p>
+                        </div>
+                        <div class="col-md-4 text-end">
+                            <h5 class="text-success">₹${booking.total_fare}</h5>
+                            <p>Status: <span class="badge bg-${statusClass}">${booking.status}</span></p>
+                            ${booking.status === 'Confirmed' ? `
+                                <button class="btn btn-danger btn-sm mt-2" onclick="cancelBooking('${booking.pnr_number}')">
+                                    Cancel Booking
+                                </button>
+                            ` : ''}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+    });
+    
+    bookingsListDiv.innerHTML = html;
+}
+
+async function cancelBooking(pnr) {
+    if (!confirm('Are you sure you want to cancel this booking?')) {
+        return;
+    }
+    
+    try {
+        const response = await cancelBookingByPNR(pnr);
+        alert('Booking cancelled successfully');
+        location.reload();
+    } catch (error) {
+        alert(error.message || 'Failed to cancel booking');
+    }
+}
+</script>
+{% endblock %}
+

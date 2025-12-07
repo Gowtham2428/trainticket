@@ -1,0 +1,152 @@
+{% extends 'base.html' %}
+
+{% block title %}Search Trains - Train Ticket Booking System{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    <div class="row">
+        <div class="col-lg-12">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h4><i class="bi bi-search"></i> Search Trains</h4>
+                </div>
+                <div class="card-body">
+                    <form id="searchForm">
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label for="source" class="form-label">From</label>
+                                <input type="text" class="form-control" id="source" placeholder="Source Station" required>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label for="destination" class="form-label">To</label>
+                                <input type="text" class="form-control" id="destination" placeholder="Destination Station" required>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label for="journey_date" class="form-label">Journey Date</label>
+                                <input type="date" class="form-control" id="journey_date" required>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">Search Trains</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="loading" class="text-center my-5" style="display: none;">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+    </div>
+
+    <div id="results" class="mt-4"></div>
+</div>
+
+<script>
+// Load saved search values
+window.addEventListener('DOMContentLoaded', function() {
+    const savedSource = localStorage.getItem('searchSource');
+    const savedDestination = localStorage.getItem('searchDestination');
+    const savedDate = localStorage.getItem('searchDate');
+    
+    if (savedSource) document.getElementById('source').value = savedSource;
+    if (savedDestination) document.getElementById('destination').value = savedDestination;
+    if (savedDate) document.getElementById('journey_date').value = savedDate;
+    
+    // Set minimum date
+    document.getElementById('journey_date').min = new Date().toISOString().split('T')[0];
+});
+
+document.getElementById('searchForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const source = document.getElementById('source').value;
+    const destination = document.getElementById('destination').value;
+    const journey_date = document.getElementById('journey_date').value;
+    
+    const loading = document.getElementById('loading');
+    const resultsDiv = document.getElementById('results');
+    
+    loading.style.display = 'block';
+    resultsDiv.innerHTML = '';
+
+    try {
+        const response = await searchTrains(source, destination, journey_date);
+        loading.style.display = 'none';
+        displayResults(response);
+    } catch (error) {
+        loading.style.display = 'none';
+        resultsDiv.innerHTML = `<div class="alert alert-danger">${error.message || 'No trains found'}</div>`;
+    }
+});
+
+function displayResults(data) {
+    const resultsDiv = document.getElementById('results');
+    
+    if (!data.results || data.results.length === 0) {
+        resultsDiv.innerHTML = '<div class="alert alert-info">No trains found for your search criteria.</div>';
+        return;
+    }
+
+    let html = `<h5 class="mb-3">Found ${data.count} train(s)</h5>`;
+    
+    data.results.forEach((item, index) => {
+        const route = item.route;
+        const seats = item.seats;
+        
+        html += `
+            <div class="card mb-3">
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-8">
+                            <h5>${route.train_name} (${route.train_number})</h5>
+                            <p class="text-muted">${route.train_type}</p>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <p><strong>From:</strong> ${route.source}</p>
+                                    <p><strong>Departure:</strong> ${route.departure_time}</p>
+                                </div>
+                                <div class="col-md-6">
+                                    <p><strong>To:</strong> ${route.destination}</p>
+                                    <p><strong>Arrival:</strong> ${route.arrival_time}</p>
+                                </div>
+                            </div>
+                            <p><strong>Distance:</strong> ${route.distance_km} km</p>
+                        </div>
+                        <div class="col-md-4">
+                            <h6>Available Classes & Seats</h6>
+                            ${seats.map(seat => `
+                                <div class="mb-2">
+                                    <strong>${seat.class_type}:</strong> 
+                                    ${seat.available_seats} seats available
+                                    <br><small>Fare: ₹${seat.fare}</small>
+                                </div>
+                            `).join('')}
+                            <button class="btn btn-primary mt-2" onclick="bookTrain(${route.id}, '${route.train_name}', '${route.source}', '${route.destination}')">
+                                Book Now
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+    });
+    
+    resultsDiv.innerHTML = html;
+}
+
+function bookTrain(routeId, trainName, source, destination) {
+    if (!localStorage.getItem('access_token')) {
+        alert('Please login to book tickets');
+        window.location.href = '/login';
+        return;
+    }
+    
+    localStorage.setItem('selectedRouteId', routeId);
+    localStorage.setItem('selectedTrainName', trainName);
+    localStorage.setItem('selectedSource', source);
+    localStorage.setItem('selectedDestination', destination);
+    window.location.href = '/booking';
+}
+</script>
+{% endblock %}
+

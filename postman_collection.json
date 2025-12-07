@@ -1,0 +1,463 @@
+{
+	"info": {
+		"name": "Train Ticket Booking System API",
+		"description": "Complete API collection for Train Ticket Booking System",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://127.0.0.1:8000",
+			"type": "string"
+		},
+		{
+			"key": "access_token",
+			"value": "",
+			"type": "string"
+		}
+	],
+	"item": [
+		{
+			"name": "Authentication",
+			"item": [
+				{
+					"name": "Register User",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"username\": \"testuser\",\n    \"email\": \"test@example.com\",\n    \"password\": \"testpass123\",\n    \"password2\": \"testpass123\",\n    \"first_name\": \"Test\",\n    \"last_name\": \"User\",\n    \"phone\": \"1234567890\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/auth/register/",
+							"host": ["{{base_url}}"],
+							"path": ["api", "auth", "register", ""]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Login",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 200) {",
+									"    var jsonData = pm.response.json();",
+									"    pm.collectionVariables.set(\"access_token\", jsonData.tokens.access);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"username\": \"testuser\",\n    \"password\": \"testpass123\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/auth/login/",
+							"host": ["{{base_url}}"],
+							"path": ["api", "auth", "login", ""]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get Profile",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/auth/profile/",
+							"host": ["{{base_url}}"],
+							"path": ["api", "auth", "profile", ""]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Update Profile",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"first_name\": \"Updated\",\n    \"last_name\": \"Name\",\n    \"phone\": \"9876543210\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/auth/profile/",
+							"host": ["{{base_url}}"],
+							"path": ["api", "auth", "profile", ""]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Train Search",
+			"item": [
+				{
+					"name": "Search Trains",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"source\": \"Mumbai\",\n    \"destination\": \"Delhi\",\n    \"journey_date\": \"2024-12-25\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/search/",
+							"host": ["{{base_url}}"],
+							"path": ["api", "search", ""]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get Seat Availability",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/routes/1/seats/",
+							"host": ["{{base_url}}"],
+							"path": ["api", "routes", "1", "seats", ""]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Bookings",
+			"item": [
+				{
+					"name": "Create Booking",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"route\": 1,\n    \"seat\": 1,\n    \"passenger_name\": \"John Doe\",\n    \"passenger_age\": 30,\n    \"passenger_gender\": \"Male\",\n    \"number_of_seats\": 2,\n    \"journey_date\": \"2024-12-25\",\n    \"payment_method\": \"Credit Card\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/bookings/",
+							"host": ["{{base_url}}"],
+							"path": ["api", "bookings", ""]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get Booking History",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/bookings/history/",
+							"host": ["{{base_url}}"],
+							"path": ["api", "bookings", "history", ""]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get Booking by PNR",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/bookings/ABC123XYZ/",
+							"host": ["{{base_url}}"],
+							"path": ["api", "bookings", "ABC123XYZ", ""]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Cancel Booking",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/bookings/ABC123XYZ/cancel/",
+							"host": ["{{base_url}}"],
+							"path": ["api", "bookings", "ABC123XYZ", "cancel", ""]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Admin - Trains",
+			"item": [
+				{
+					"name": "List Trains",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/trains/",
+							"host": ["{{base_url}}"],
+							"path": ["api", "trains", ""]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Create Train",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"train_number\": \"12345\",\n    \"train_name\": \"Express Train\",\n    \"train_type\": \"Express\",\n    \"total_coaches\": 15,\n    \"is_active\": true\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/trains/",
+							"host": ["{{base_url}}"],
+							"path": ["api", "trains", ""]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get Train Details",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/trains/1/",
+							"host": ["{{base_url}}"],
+							"path": ["api", "trains", "1", ""]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Update Train",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"train_number\": \"12345\",\n    \"train_name\": \"Updated Express Train\",\n    \"train_type\": \"Superfast\",\n    \"total_coaches\": 20,\n    \"is_active\": true\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/trains/1/",
+							"host": ["{{base_url}}"],
+							"path": ["api", "trains", "1", ""]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Delete Train",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/trains/1/",
+							"host": ["{{base_url}}"],
+							"path": ["api", "trains", "1", ""]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Admin - Routes",
+			"item": [
+				{
+					"name": "List Routes",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/routes/",
+							"host": ["{{base_url}}"],
+							"path": ["api", "routes", ""]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Create Route",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"train\": 1,\n    \"source\": \"Mumbai\",\n    \"destination\": \"Delhi\",\n    \"departure_time\": \"08:00:00\",\n    \"arrival_time\": \"20:00:00\",\n    \"distance_km\": 1400,\n    \"journey_date\": \"2024-12-25\",\n    \"is_active\": true\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/routes/",
+							"host": ["{{base_url}}"],
+							"path": ["api", "routes", ""]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Admin - Seats",
+			"item": [
+				{
+					"name": "List Seats",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/seats/",
+							"host": ["{{base_url}}"],
+							"path": ["api", "seats", ""]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Create Seat",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"route\": 1,\n    \"class_type\": \"Second AC\",\n    \"total_seats\": 50,\n    \"available_seats\": 50,\n    \"fare\": 1500.00\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/seats/",
+							"host": ["{{base_url}}"],
+							"path": ["api", "seats", ""]
+						}
+					},
+					"response": []
+				}
+			]
+		}
+	]
+}
+

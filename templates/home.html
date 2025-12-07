@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+
+{% block title %}Home - Train Ticket Booking System{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    <div class="row">
+        <div class="col-lg-12 text-center mb-5">
+            <h1 class="display-4 fw-bold">Welcome to Train Ticket Booking</h1>
+            <p class="lead">Book your train tickets easily and securely</p>
+        </div>
+    </div>
+
+    <div class="row mb-5">
+        <div class="col-md-4 mb-4">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <i class="bi bi-search display-1 text-primary"></i>
+                    <h4 class="card-title mt-3">Search Trains</h4>
+                    <p class="card-text">Find trains between your source and destination</p>
+                    <a href="/search" class="btn btn-primary">Search Now</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-4">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <i class="bi bi-ticket-perforated display-1 text-success"></i>
+                    <h4 class="card-title mt-3">Book Tickets</h4>
+                    <p class="card-text">Book your tickets in just a few clicks</p>
+                    <a href="/search" class="btn btn-success">Book Ticket</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-4">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <i class="bi bi-clock-history display-1 text-info"></i>
+                    <h4 class="card-title mt-3">Booking History</h4>
+                    <p class="card-text">View and manage your bookings</p>
+                    <a href="/history" class="btn btn-info">View History</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-12">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Quick Search</h5>
+                </div>
+                <div class="card-body">
+                    <form id="quickSearchForm">
+                        <div class="row">
+                            <div class="col-md-3 mb-3">
+                                <label for="source" class="form-label">From</label>
+                                <input type="text" class="form-control" id="source" placeholder="Source" required>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label for="destination" class="form-label">To</label>
+                                <input type="text" class="form-control" id="destination" placeholder="Destination" required>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label for="journey_date" class="form-label">Date</label>
+                                <input type="date" class="form-control" id="journey_date" required>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label class="form-label">&nbsp;</label>
+                                <button type="submit" class="btn btn-primary w-100">Search Trains</button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('quickSearchForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const source = document.getElementById('source').value;
+    const destination = document.getElementById('destination').value;
+    const journey_date = document.getElementById('journey_date').value;
+    
+    if (source && destination && journey_date) {
+        localStorage.setItem('searchSource', source);
+        localStorage.setItem('searchDestination', destination);
+        localStorage.setItem('searchDate', journey_date);
+        window.location.href = '/search';
+    }
+});
+
+// Set minimum date to today
+document.getElementById('journey_date').min = new Date().toISOString().split('T')[0];
+</script>
+{% endblock %}
+

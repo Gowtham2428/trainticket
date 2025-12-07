@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+
+{% block title %}Booking Confirmation - Train Ticket Booking System{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card border-success">
+                <div class="card-header bg-success text-white text-center">
+                    <h4><i class="bi bi-check-circle"></i> Booking Confirmed!</h4>
+                </div>
+                <div class="card-body">
+                    <div id="bookingDetails" class="text-center">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-footer text-center">
+                    <a href="/" class="btn btn-primary">Home</a>
+                    <a href="/history" class="btn btn-success">View All Bookings</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+window.addEventListener('DOMContentLoaded', async function() {
+    const pnr = localStorage.getItem('bookingPNR');
+    
+    if (!pnr) {
+        document.getElementById('bookingDetails').innerHTML = `
+            <div class="alert alert-warning">
+                <h5>No booking found</h5>
+                <p>Please make a booking first.</p>
+            </div>
+        `;
+        return;
+    }
+    
+    try {
+        const booking = await getBookingByPNR(pnr);
+        displayBookingDetails(booking);
+    } catch (error) {
+        document.getElementById('bookingDetails').innerHTML = `
+            <div class="alert alert-danger">
+                <h5>Error loading booking details</h5>
+                <p>${error.message || 'Please try again later.'}</p>
+            </div>
+        `;
+    }
+});
+
+function displayBookingDetails(booking) {
+    const route = booking.route_info;
+    const html = `
+        <div class="mb-4">
+            <h3 class="text-success">PNR: ${booking.pnr_number}</h3>
+            <p class="text-muted">Booking Date: ${new Date(booking.booking_date).toLocaleString()}</p>
+        </div>
+        
+        <div class="card mb-3">
+            <div class="card-body">
+                <h5>Train Details</h5>
+                <p><strong>Train:</strong> ${route.train_name} (${route.train_number})</p>
+                <p><strong>Type:</strong> ${route.train_type}</p>
+                <p><strong>From:</strong> ${route.source} | <strong>Departure:</strong> ${route.departure_time}</p>
+                <p><strong>To:</strong> ${route.destination} | <strong>Arrival:</strong> ${route.arrival_time}</p>
+                <p><strong>Journey Date:</strong> ${booking.journey_date}</p>
+            </div>
+        </div>
+        
+        <div class="card mb-3">
+            <div class="card-body">
+                <h5>Passenger Details</h5>
+                <p><strong>Name:</strong> ${booking.passenger_name}</p>
+                <p><strong>Age:</strong> ${booking.passenger_age} | <strong>Gender:</strong> ${booking.passenger_gender}</p>
+                <p><strong>Class:</strong> ${booking.seat_info}</p>
+                <p><strong>Number of Seats:</strong> ${booking.number_of_seats}</p>
+            </div>
+        </div>
+        
+        <div class="card mb-3 bg-light">
+            <div class="card-body">
+                <h5>Fare Details</h5>
+                <h4 class="text-success">Total Fare: ₹${booking.total_fare}</h4>
+                <p class="text-muted">Status: <span class="badge bg-success">${booking.status}</span></p>
+            </div>
+        </div>
+        
+        <div class="alert alert-info">
+            <i class="bi bi-info-circle"></i> 
+            Please save your PNR number for future reference. You can use it to check your booking status.
+        </div>
+    `;
+    
+    document.getElementById('bookingDetails').innerHTML = html;
+}
+</script>
+{% endblock %}
+

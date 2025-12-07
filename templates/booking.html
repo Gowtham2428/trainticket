@@ -1,0 +1,218 @@
+{% extends 'base.html' %}
+
+{% block title %}Book Ticket - Train Ticket Booking System{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h4><i class="bi bi-ticket-perforated"></i> Book Ticket</h4>
+                </div>
+                <div class="card-body">
+                    <div id="errorMessage" class="alert alert-danger" style="display: none;"></div>
+                    
+                    <div id="trainInfo" class="mb-4 p-3 bg-light rounded"></div>
+                    
+                    <form id="bookingForm">
+                        <input type="hidden" id="route_id">
+                        <input type="hidden" id="seat_id">
+                        
+                        <h5>Passenger Details</h5>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="passenger_name" class="form-label">Passenger Name *</label>
+                                <input type="text" class="form-control" id="passenger_name" required>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label for="passenger_age" class="form-label">Age *</label>
+                                <input type="number" class="form-control" id="passenger_age" min="1" max="120" required>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label for="passenger_gender" class="form-label">Gender *</label>
+                                <select class="form-control" id="passenger_gender" required>
+                                    <option value="">Select</option>
+                                    <option value="Male">Male</option>
+                                    <option value="Female">Female</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="number_of_seats" class="form-label">Number of Seats *</label>
+                            <input type="number" class="form-control" id="number_of_seats" min="1" max="6" value="1" required>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="journey_date" class="form-label">Journey Date *</label>
+                            <input type="date" class="form-control" id="journey_date" required>
+                        </div>
+                        
+                        <h5 class="mt-4">Select Class</h5>
+                        <div id="seatOptions" class="mb-3"></div>
+                        
+                        <div class="mb-3">
+                            <label for="payment_method" class="form-label">Payment Method *</label>
+                            <select class="form-control" id="payment_method" required>
+                                <option value="Credit Card">Credit Card</option>
+                                <option value="Debit Card">Debit Card</option>
+                                <option value="UPI">UPI</option>
+                                <option value="Net Banking">Net Banking</option>
+                                <option value="Wallet">Wallet</option>
+                            </select>
+                        </div>
+                        
+                        <div class="card bg-light mb-3">
+                            <div class="card-body">
+                                <h6>Fare Summary</h6>
+                                <p id="fareSummary">Select a class to see fare</p>
+                            </div>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-success w-100">Confirm Booking</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let selectedSeat = null;
+let routeId = null;
+
+window.addEventListener('DOMContentLoaded', async function() {
+    routeId = localStorage.getItem('selectedRouteId');
+    const trainName = localStorage.getItem('selectedTrainName');
+    const source = localStorage.getItem('selectedSource');
+    const destination = localStorage.getItem('selectedDestination');
+    const journeyDate = localStorage.getItem('searchDate');
+    
+    if (!routeId) {
+        alert('Please search for trains first');
+        window.location.href = '/search';
+        return;
+    }
+    
+    if (!localStorage.getItem('access_token')) {
+        alert('Please login to book tickets');
+        window.location.href = '/login';
+        return;
+    }
+    
+    document.getElementById('route_id').value = routeId;
+    document.getElementById('trainInfo').innerHTML = `
+        <h5>${trainName}</h5>
+        <p><strong>From:</strong> ${source} | <strong>To:</strong> ${destination}</p>
+    `;
+    
+    if (journeyDate) {
+        document.getElementById('journey_date').value = journeyDate;
+    }
+    document.getElementById('journey_date').min = new Date().toISOString().split('T')[0];
+    
+    // Load seat availability
+    try {
+        const seats = await getSeatAvailability(routeId);
+        displaySeatOptions(seats);
+    } catch (error) {
+        document.getElementById('errorMessage').textContent = error.message || 'Failed to load seat availability';
+        document.getElementById('errorMessage').style.display = 'block';
+    }
+});
+
+function displaySeatOptions(seats) {
+    const seatOptionsDiv = document.getElementById('seatOptions');
+    
+    if (!seats || seats.length === 0) {
+        seatOptionsDiv.innerHTML = '<div class="alert alert-warning">No seats available</div>';
+        return;
+    }
+    
+    let html = '';
+    seats.forEach(seat => {
+        html += `
+            <div class="form-check mb-2 p-3 border rounded">
+                <input class="form-check-input" type="radio" name="seatOption" id="seat_${seat.id}" 
+                       value="${seat.id}" data-fare="${seat.fare}" 
+                       data-available="${seat.available_seats}" 
+                       onchange="selectSeat(${seat.id}, ${seat.fare}, ${seat.available_seats})">
+                <label class="form-check-label" for="seat_${seat.id}">
+                    <strong>${seat.class_type}</strong>
+                    <br>
+                    <small>Available: ${seat.available_seats} seats | Fare: ₹${seat.fare} per seat</small>
+                </label>
+            </div>
+        `;
+    });
+    
+    seatOptionsDiv.innerHTML = html;
+}
+
+function selectSeat(seatId, fare, available) {
+    selectedSeat = seatId;
+    document.getElementById('seat_id').value = seatId;
+    
+    const numberOfSeats = parseInt(document.getElementById('number_of_seats').value) || 1;
+    const totalFare = fare * numberOfSeats;
+    
+    document.getElementById('fareSummary').innerHTML = `
+        <strong>Class Fare:</strong> ₹${fare} per seat<br>
+        <strong>Number of Seats:</strong> ${numberOfSeats}<br>
+        <strong>Total Fare:</strong> ₹${totalFare}
+    `;
+    
+    // Update max seats based on availability
+    document.getElementById('number_of_seats').max = available;
+}
+
+document.getElementById('number_of_seats').addEventListener('change', function() {
+    if (selectedSeat) {
+        const selectedOption = document.querySelector(`input[value="${selectedSeat}"]`);
+        if (selectedOption) {
+            const fare = parseFloat(selectedOption.dataset.fare);
+            const numberOfSeats = parseInt(this.value) || 1;
+            const totalFare = fare * numberOfSeats;
+            
+            document.getElementById('fareSummary').innerHTML = `
+                <strong>Class Fare:</strong> ₹${fare} per seat<br>
+                <strong>Number of Seats:</strong> ${numberOfSeats}<br>
+                <strong>Total Fare:</strong> ₹${totalFare}
+            `;
+        }
+    }
+});
+
+document.getElementById('bookingForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    if (!selectedSeat) {
+        alert('Please select a class');
+        return;
+    }
+    
+    const bookingData = {
+        route: parseInt(document.getElementById('route_id').value),
+        seat: selectedSeat,
+        passenger_name: document.getElementById('passenger_name').value,
+        passenger_age: parseInt(document.getElementById('passenger_age').value),
+        passenger_gender: document.getElementById('passenger_gender').value,
+        number_of_seats: parseInt(document.getElementById('number_of_seats').value),
+        journey_date: document.getElementById('journey_date').value,
+        payment_method: document.getElementById('payment_method').value
+    };
+    
+    try {
+        const response = await createBooking(bookingData);
+        localStorage.setItem('bookingPNR', response.booking.pnr_number);
+        window.location.href = '/confirmation';
+    } catch (error) {
+        document.getElementById('errorMessage').textContent = error.message || 'Booking failed. Please try again.';
+        document.getElementById('errorMessage').style.display = 'block';
+    }
+});
+</script>
+{% endblock %}
+
